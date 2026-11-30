@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f7a5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="นัดวัคซีนเด็ก">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>คำนวณนัดฉีดวัคซีนเด็ก ปี 2570 – รพ.สต.</title>
+<style>
+  :root{
+    --bg:#f3f7f5; --card:#ffffff; --ink:#1f2d2a; --muted:#5f6f6b; --line:#d9e4e0;
+    --brand:#0f7a5c; --brand-dark:#0a5c45; --brand-soft:#e3f4ee;
+    --warn:#b45309; --warn-soft:#fff4e0; --bad:#b42318; --bad-soft:#fdecea;
+    --info:#1d5fa8; --info-soft:#e8f1fb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Sarabun","Noto Sans Thai","Leelawadee UI","Tahoma",sans-serif;font-size:16px;line-height:1.55}
+  header{background:var(--brand);color:#fff;padding:20px 16px}
+  header .wrap{max-width:1000px;margin:0 auto}
+  header h1{margin:0;font-size:1.5rem}
+  header p{margin:4px 0 0;opacity:.9;font-size:.95rem}
+  main{max-width:1000px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  .card h2{margin:0 0 12px;font-size:1.15rem;color:var(--brand-dark)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:760px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-weight:600;margin-bottom:6px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  select,input[type=number],textarea,button{font:inherit}
+  select,textarea{border:1px solid #b9c9c4;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink)}
+  textarea{width:100%;min-height:150px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:.95rem}
+  select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px}
+  button{border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:var(--brand-dark)}
+  .btn-ghost{background:#eef3f1;color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{background:#e2ebe8}
+  .hint{color:var(--muted);font-size:.88rem;margin-top:6px}
+  .checks label{font-weight:400;display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+  .checks input{margin-top:5px}
+  .gen{background:#f7faf9;border:1px dashed #b9c9c4;border-radius:10px;padding:10px;margin-bottom:10px}
+  .gen .row{margin-top:6px}
+  .alert{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:.95rem}
+  .alert.bad{background:var(--bad-soft);color:var(--bad);border:1px solid #f2c4bf}
+  .alert.warn{background:var(--warn-soft);color:var(--warn);border:1px solid #f1d4a3}
+  .alert.info{background:var(--info-soft);color:var(--info);border:1px solid #bcd4ef}
+  .summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .stat{background:var(--brand-soft);border-radius:10px;padding:10px 14px;min-width:150px}
+  .stat b{display:block;font-size:1.2rem;color:var(--brand-dark)}
+  .stat span{color:var(--muted);font-size:.85rem}
+  .visits{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+  .visit{border:1px solid var(--line);border-left:6px solid var(--brand);border-radius:10px;padding:12px;background:#fff}
+  .visit.late{border-left-color:var(--warn)}
+  .visit .date{font-weight:700;font-size:1.05rem}
+  .visit .age{color:var(--muted);font-size:.88rem;margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--brand-soft);color:var(--brand-dark);border-radius:999px;padding:3px 10px;font-size:.9rem;font-weight:600}
+  .chip.birth{background:var(--info-soft);color:var(--info)}
+  .tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:.8rem;font-weight:600;margin-left:6px}
+  .tag.ok{background:var(--brand-soft);color:var(--brand-dark)}
+  .tag.late{background:var(--warn-soft);color:var(--warn)}
+  .tag.early{background:var(--info-soft);color:var(--info)}
+  .tag.bad{background:var(--bad-soft);color:var(--bad)}
+  .tag.gray{background:#eceff0;color:#4b5a5e}
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:640px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;font-size:.95rem}
+  th{background:#f2f7f5;color:var(--brand-dark);position:sticky;top:0}
+  td small{color:var(--muted)}
+  details{margin-top:8px}
+  summary{cursor:pointer;font-weight:600;color:var(--brand-dark)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  footer{max-width:1000px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font-size:.85rem}
+  footer ul{padding-left:20px;margin:6px 0}
+  .hidden{display:none}
+  @media print{
+    body{background:#fff}
+    header .wrap p,.controls,.actions,#toast{display:none!important}
+    .card{border:0;padding:0}
+    header{background:#fff;color:#000;padding:0 0 8px}
+    .visit{break-inside:avoid}
+  }
+  /* ---- mobile / app feel ---- */
+  html{-webkit-text-size-adjust:100%}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  header{padding-top:calc(20px + env(safe-area-inset-top))}
+  @media (max-width:760px){
+    select,button{min-height:44px}
+    header h1{font-size:1.25rem}
+    .row select{flex:1 1 90px}
+    #genWd,#genNth{flex:1 1 140px}
+  }
+  @media (display-mode:standalone){ #installBar{display:none!important} }
+  #installBar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);
+    padding:10px 16px;display:none;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  #installBar.show{display:flex}
+  #installBar .msg{flex:1 1 220px;font-size:.92rem}
+  #installBar .btns{display:flex;gap:8px}
+  #iosHelp{display:none;background:var(--info-soft);color:var(--info);border-radius:8px;padding:8px 12px;font-size:.9rem;flex-basis:100%}
+  #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1f2d2a;color:#fff;
+    padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="installBar" role="region" aria-label="ติดตั้งแอป">
+  <div class="msg"><b>📲 ติดตั้งเป็นแอปบนมือถือ</b><br><span style="color:var(--muted)">เปิดจากหน้าจอหลักได้เลย ใช้ออฟไลน์ได้</span></div>
+  <div class="btns">
+    <button type="button" class="btn-primary" id="installBtn">ติดตั้ง</button>
+    <button type="button" class="btn-ghost" id="installClose">ไว้ทีหลัง</button>
+  </div>
+  <div id="iosHelp">บน iPhone/iPad: กดปุ่ม <b>แชร์</b> (ไอคอนสี่เหลี่ยมมีลูกศรขึ้น) ที่แถบล่างของ Safari แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b></div>
+</div>
+<header>
+  <div class="wrap">
+    <h1>💉 คำนวณนัดฉีดวัคซีนเด็ก – ตามแผนงานสร้างเสริมภูมิคุ้มกันโรค (EPI) ปี 2570</h1>
+    <p>กรอกวันเดือนปีเกิดของเด็ก และวันที่เปิดคลินิกวัคซีนของ รพ.สต. ระบบจะจัดวันนัดและรายการวัคซีนให้อัตโนมัติ</p>
+  </div>
+</header>
+
+<main>
+  <section class="card controls">
+    <div class="grid">
+      <div>
+        <h2>1) ข้อมูลเด็ก</h2>
+        <label>วัน เดือน ปี (พ.ศ.) เกิด</label>
+        <div class="row">
+          <select id="dobD" aria-label="วันที่เกิด"></select>
+          <select id="dobM" aria-label="เดือนเกิด"></select>
+          <select id="dobY" aria-label="ปีเกิด พ.ศ."></select>
+        </div>
+        <div class="checks" style="margin-top:12px">
+          <label><input type="checkbox" id="hbsag"> มารดาเป็นพาหะไวรัสตับอักเสบบี (เพิ่ม HB เข็มที่ 2 เมื่ออายุ 1 เดือน)</label>
+          <label><input type="checkbox" id="rota3"> วัคซีนโรต้าที่ใช้เป็นชนิด 3 เข็ม (เพิ่ม Rota เข็มที่ 3 เมื่ออายุ 6 เดือน)</label>
+        </div>
+        <div style="margin-top:12px">
+          <label for="year">ปี พ.ศ. ที่ต้องการวางแผน</label>
+          <select id="year"></select>
+        </div>
+        <div style="margin-top:12px">
+          <label for="grace">อนุญาตให้นัดก่อนครบกำหนดอายุได้ (วัน)</label>
+          <select id="grace">
+            <option value="0">0 วัน (ไม่ก่อนกำหนด)</option>
+            <option value="4">ไม่เกิน 4 วัน</option>
+            <option value="7">ไม่เกิน 7 วัน</option>
+          </select>
+          <div class="hint">ค่าเริ่มต้น 0 วัน = นัดในวันที่ครบอายุหรือหลังจากนั้นเท่านั้น</div>
+        </div>
+      </div>
+
+      <div>
+        <h2>2) วันที่เปิดคลินิกวัคซีน รพ.สต.</h2>
+        <div class="gen">
+          <b style="font-size:.95rem">สร้างวันที่อัตโนมัติทั้งปี</b>
+          <div class="row">
+            <span>ทุกวัน</span>
+            <select id="genWd">
+              <option value="0">อาทิตย์</option><option value="1">จันทร์</option><option value="2">อังคาร</option>
+              <option value="3" selected>พุธ</option><option value="4">พฤหัสบดี</option><option value="5">ศุกร์</option>
+              <option value="6">เสาร์</option>
+            </select>
+            <select id="genNth">
+              <option value="all">ทุกสัปดาห์</option>
+              <option value="1">สัปดาห์ที่ 1 ของเดือน</option>
+              <option value="2">สัปดาห์ที่ 2 ของเดือน</option>
+              <option value="3">สัปดาห์ที่ 3 ของเดือน</option>
+              <option value="4">สัปดาห์ที่ 4 ของเดือน</option>
+              <option value="last">สัปดาห์สุดท้ายของเดือน</option>
+            </select>
+            <button type="button" class="btn-ghost" id="genBtn">เพิ่มวันที่</button>
+          </div>
+        </div>
+        <label for="clinic">รายการวันที่เปิดคลินิก (วว/ดด/ปปปป พ.ศ. บรรทัดละ 1 วัน)</label>
+        <textarea id="clinic" placeholder="ตัวอย่าง&#10;14/01/2570&#10;11/02/2570&#10;11/03/2570"></textarea>
+        <div class="row" style="margin-top:6px">
+          <button type="button" class="btn-ghost" id="clearBtn">ล้างวันที่ทั้งหมด</button>
+          <span class="hint" id="clinicInfo"></span>
+        </div>
+        <div class="hint">ลบบรรทัดวันหยุดนักขัตฤกษ์หรือวันงดบริการออก หรือพิมพ์เพิ่มวันพิเศษได้เอง (ระบบจะจำรายการไว้ในเครื่องนี้)</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button type="button" class="btn-primary" id="calcBtn">คำนวณวันนัด</button>
+    </div>
+  </section>
+
+  <section id="result" class="hidden"></section>
+</main>
+
+<footer>
+  <b>ข้อมูลอ้างอิงและข้อควรระวัง</b>
+  <ul>
+    <li>ตารางวัคซีนอ้างอิงแผนงานสร้างเสริมภูมิคุ้มกันโรคของกระทรวงสาธารณสุข (กรมควบคุมโรค) ฉบับล่าสุดที่เผยแพร่ (ปี 2569) รวมวัคซีน PCV 3 เข็มที่บรรจุเข้าสิทธิประโยชน์ตั้งแต่ปี 2569 (ตามแผนฉีดที่ 2, 4, 12 เดือน แต่ในเครื่องมือนี้ปรับเลื่อนเข็มที่ 1 และ 2 เป็น 3 และ 5 เดือน เพื่อแยกนัด) ทั้งนี้ ณ เวลาที่สร้างเครื่องมือนี้ ยังไม่พบตารางฉบับปี 2570 หากกรมควบคุมโรคประกาศฉบับใหม่ ให้แก้ตารางในส่วน <code>SCHEDULE</code> ในไฟล์นี้</li>
+    <li>เฉพาะวัคซีนในช่วงอายุแรกเกิด–4 ปี ไม่รวมวัคซีนที่ให้ที่โรงเรียน (เช่น HPV, dT) และวัคซีนทางเลือก/ไข้หวัดใหญ่</li>
+    <li>เข็มที่ครบกำหนดก่อนปีที่เลือกจะไม่ถูกนัดใหม่ ให้ตรวจสอบจากสมุดบันทึกสุขภาพแม่และเด็ก (สมุดสีชมพู) และให้วัคซีนเก็บตกตามแนวทางของกรมควบคุมโรค</li>
+    <li>เครื่องมือนี้ช่วยวางแผนเบื้องต้นเท่านั้น เจ้าหน้าที่ควรตรวจสอบประวัติการรับวัคซีน ข้อห้ามใช้ และช่วงห่างระหว่างเข็มก่อนให้บริการทุกครั้ง</li>
+  </ul>
+</footer>
+<div id="toast"></div>
+
+<script>
+// ==CORE-START==
+const DAY = 86400000;
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_MONTHS_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+
+/*
+ * ตารางวัคซีนพื้นฐาน (EPI) – แก้ไขได้ที่นี่เมื่อมีตารางฉบับใหม่
+ * months: อายุที่ครบกำหนด (เดือน) | birth: ให้ตอนแรกเกิด
+ * prev: เข็มก่อนหน้าในชุดเดียวกัน | minInt: ระยะห่างขั้นต่ำจากเข็มก่อนหน้า (วัน)
+ * maxDays: อายุสูงสุดที่ให้ได้ (วัน) | cond: เงื่อนไขพิเศษ
+ */
+const SCHEDULE = [
+  {key:'BCG',  label:'BCG', full:'วัคซีนป้องกันวัณโรค', birth:true, ageLabel:'แรกเกิด', note:'ฉีดก่อนออกจาก รพ.'},
+  {key:'HB1',  label:'HB เข็มที่ 1', full:'วัคซีนตับอักเสบบี', birth:true, ageLabel:'แรกเกิด', note:'ควรให้ภายใน 24 ชั่วโมงหลังคลอด'},
+  {key:'HB2',  label:'HB เข็มที่ 2', full:'วัคซีนตับอักเสบบี', months:1, prev:'HB1', minInt:28, cond:'hbsag', ageLabel:'1 เดือน', note:'เฉพาะรายที่มารดาเป็นพาหะไวรัสตับอักเสบบี'},
+
+  {key:'DHH1', label:'DTP-HB-Hib เข็มที่ 1', full:'วัคซีนรวมคอตีบ-บาดทะยัก-ไอกรน-ตับอักเสบบี-ฮิบ', months:2, ageLabel:'2 เดือน'},
+  {key:'OPV1', label:'OPV เข็มที่ 1', full:'โปลิโอชนิดหยอด', months:2, ageLabel:'2 เดือน'},
+  {key:'ROTA1',label:'Rota เข็มที่ 1', full:'วัคซีนโรต้า', months:2, maxDays:104, ageLabel:'2 เดือน', note:'เข็มแรกไม่ควรเกินอายุ 14 สัปดาห์ 6 วัน'},
+  {key:'PCV1', label:'PCV เข็มที่ 1', full:'วัคซีนนิวโมคอคคัสคอนจูเกต', months:3, ageLabel:'3 เดือน', note:'เลื่อนจาก 2 เดือน เพื่อไม่ให้ฉีดหลายเข็มในนัดเดียวกัน'},
+
+  {key:'DHH2', label:'DTP-HB-Hib เข็มที่ 2', full:'วัคซีนรวมคอตีบ-บาดทะยัก-ไอกรน-ตับอักเสบบี-ฮิบ', months:4, prev:'DHH1', minInt:28, ageLabel:'4 เดือน'},
+  {key:'OPV2', label:'OPV เข็มที่ 2', full:'โปลิโอชนิดหยอด', months:4, prev:'OPV1', minInt:28, ageLabel:'4 เดือน'},
+  {key:'IPV',  label:'IPV', full:'โปลิโอชนิดฉีด', months:4, ageLabel:'4 เดือน'},
+  {key:'ROTA2',label:'Rota เข็มที่ 2', full:'วัคซีนโรต้า', months:4, prev:'ROTA1', minInt:28, maxDays:224, ageLabel:'4 เดือน', note:'เข็มสุดท้ายไม่ควรเกินอายุ 8 เดือน (32 สัปดาห์)'},
+  {key:'PCV2', label:'PCV เข็มที่ 2', full:'วัคซีนนิวโมคอคคัสคอนจูเกต', months:5, prev:'PCV1', minInt:28, ageLabel:'5 เดือน', note:'เลื่อนจาก 4 เดือน เพื่อไม่ให้ฉีดหลายเข็มในนัดเดียวกัน'},
+
+  {key:'DHH3', label:'DTP-HB-Hib เข็มที่ 3', full:'วัคซีนรวมคอตีบ-บาดทะยัก-ไอกรน-ตับอักเสบบี-ฮิบ', months:6, prev:'DHH2', minInt:28, ageLabel:'6 เดือน'},
+  {key:'OPV3', label:'OPV เข็มที่ 3', full:'โปลิโอชนิดหยอด', months:6, prev:'OPV2', minInt:28, ageLabel:'6 เดือน'},
+  {key:'ROTA3',label:'Rota เข็มที่ 3', full:'วัคซีนโรต้า (ชนิด 3 เข็ม)', months:6, prev:'ROTA2', minInt:28, maxDays:224, cond:'rota3', ageLabel:'6 เดือน', note:'เฉพาะวัคซีนโรต้าชนิด 3 เข็ม ไม่ควรเกินอายุ 8 เดือน'},
+
+  {key:'MMR1', label:'MMR เข็มที่ 1', full:'วัคซีนหัด-คางทูม-หัดเยอรมัน', months:9, ageLabel:'9 เดือน', note:'หากไม่ได้ฉีดเมื่ออายุ 9 เดือน ให้ติดตามฉีดโดยเร็วที่สุด'},
+  {key:'JE1',  label:'LAJE เข็มที่ 1', full:'ไข้สมองอักเสบเจอี ชนิดเชื้อเป็นอ่อนฤทธิ์', months:12, ageLabel:'1 ปี'},
+  {key:'PCV3', label:'PCV เข็มที่ 3', full:'วัคซีนนิวโมคอคคัสคอนจูเกต', months:12, prev:'PCV2', minInt:56, ageLabel:'1 ปี'},
+
+  {key:'DTP4', label:'DTP เข็มที่ 4', full:'คอตีบ-บาดทะยัก-ไอกรน (กระตุ้น)', months:18, ageLabel:'1 ปี 6 เดือน'},
+  {key:'OPV4', label:'OPV เข็มที่ 4', full:'โปลิโอชนิดหยอด', months:18, prev:'OPV3', minInt:28, ageLabel:'1 ปี 6 เดือน'},
+
+  {key:'MMR2', label:'MMR เข็มที่ 2', full:'วัคซีนหัด-คางทูม-หัดเยอรมัน', months:30, prev:'MMR1', minInt:28, ageLabel:'2 ปี 6 เดือน'},
+  {key:'JE2',  label:'LAJE เข็มที่ 2', full:'ไข้สมองอักเสบเจอี ชนิดเชื้อเป็นอ่อนฤทธิ์', months:30, prev:'JE1', minInt:28, ageLabel:'2 ปี 6 เดือน'},
+
+  {key:'DTP5', label:'DTP เข็มที่ 5', full:'คอตีบ-บาดทะยัก-ไอกรน (กระตุ้น)', months:48, prev:'DTP4', minInt:28, ageLabel:'4 ปี'},
+  {key:'OPV5', label:'OPV เข็มที่ 5', full:'โปลิโอชนิดหยอด', months:48, prev:'OPV4', minInt:28, ageLabel:'4 ปี'}
+];
+
+function utc(y, m, d){ return Date.UTC(y, m, d); }
+function parts(t){ const d = new Date(t); return {y:d.getUTCFullYear(), m:d.getUTCMonth(), d:d.getUTCDate(), w:d.getUTCDay()}; }
+function addDays(t, n){ return t + n*DAY; }
+function addMonths(t, n){
+  const p = parts(t);
+  const total = p.m + n;
+  const y = p.y + Math.floor(total/12);
+  const m = ((total % 12) + 12) % 12;
+  const last = new Date(Date.UTC(y, m+1, 0)).getUTCDate();
+  return Date.UTC(y, m, Math.min(p.d, last));
+}
+function fmt(t){ const p = parts(t); return p.d + '/' + (p.m+1) + '/' + (p.y+543); }
+function fmtPad(t){ const p = parts(t); return String(p.d).padStart(2,'0') + '/' + String(p.m+1).padStart(2,'0') + '/' + (p.y+543); }
+function fmtLong(t){ const p = parts(t); return TH_DAYS[p.w] + ' ' + p.d + ' ' + TH_MONTHS_S[p.m] + ' ' + (p.y+543); }
+function ageText(dob, t){
+  const a = parts(dob), b = parts(t);
+  let m = (b.y - a.y)*12 + (b.m - a.m);
+  let anchor = addMonths(dob, m);
+  if (anchor > t){ m--; anchor = addMonths(dob, m); }
+  const d = Math.round((t - anchor)/DAY);
+  const y = Math.floor(m/12), mm = m % 12;
+  const out = [];
+  if (y) out.push(y + ' ปี');
+  if (mm) out.push(mm + ' เดือน');
+  if (d || !out.length) out.push(d + ' วัน');
+  return out.join(' ');
+}
+function parseDates(text){
+  const valid = [], invalid = [];
+  text.split(/[\n,;]+/).forEach(raw => {
+    const s = raw.trim();
+    if (!s) return;
+    const mt = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+    if (!mt){ invalid.push(s); return; }
+    let d = +mt[1], m = +mt[2], y = +mt[3];
+    if (y > 2400) y -= 543;
+    const t = Date.UTC(y, m-1, d);
+    const p = parts(t);
+    if (m < 1 || m > 12 || p.d !== d || p.m !== m-1){ invalid.push(s); return; }
+    valid.push(t);
+  });
+  const uniq = Array.from(new Set(valid)).sort((a,b) => a-b);
+  return {dates: uniq, invalid};
+}
+function genDates(weekday, nth, year){
+  const out = [];
+  for (let m = 0; m < 12; m++){
+    const dim = new Date(Date.UTC(year, m+1, 0)).getUTCDate();
+    const days = [];
+    for (let d = 1; d <= dim; d++){
+      if (new Date(Date.UTC(year, m, d)).getUTCDay() === weekday) days.push(Date.UTC(year, m, d));
+    }
+    if (nth === 'all') out.push(...days);
+    else if (nth === 'last') out.push(days[days.length-1]);
+    else if (days[+nth - 1] != null) out.push(days[+nth - 1]);
+  }
+  return out;
+}
+
+/*
+ * opts: {dob, clinics[], year(ค.ศ.), hbsag, rota3, grace}
+ * status: birth | past | assigned | noClinic | overMax | future
+ */
+function buildPlan(opts){
+  const {dob, clinics, year, hbsag, rota3, grace} = opts;
+  const yStart = Date.UTC(year, 0, 1), yEnd = Date.UTC(year, 11, 31);
+  const doses = SCHEDULE.filter(d => !(d.cond === 'hbsag' && !hbsag) && !(d.cond === 'rota3' && !rota3));
+  const items = doses.map((d, i) => ({dose:d, order:i, due: d.birth ? dob : addMonths(dob, d.months)}));
+  items.sort((a, b) => a.due - b.due || a.order - b.order);
+  const assigned = {};
+  items.forEach(it => {
+    const d = it.dose;
+    it.maxDate = d.maxDays != null ? addDays(dob, d.maxDays) : null;
+    if (it.due < yStart){ it.status = 'past'; assigned[d.key] = it.due; return; }
+    if (it.due > yEnd){ it.status = 'future'; return; }
+    if (d.birth){ it.status = 'birth'; it.appt = dob; assigned[d.key] = dob; return; }
+    let earliest = it.due - grace*DAY;
+    if (d.prev && assigned[d.prev] != null) earliest = Math.max(earliest, assigned[d.prev] + (d.minInt || 28)*DAY);
+    const cand = clinics.find(c => c >= earliest && c >= yStart && c <= yEnd);
+    if (cand == null){ it.status = 'noClinic'; return; }
+    if (it.maxDate != null && cand > it.maxDate){ it.status = 'overMax'; it.wouldBe = cand; return; }
+    it.status = 'assigned';
+    it.appt = cand;
+    it.delay = Math.round((cand - it.due)/DAY);
+    assigned[d.key] = cand;
+  });
+  const visitMap = new Map();
+  items.filter(i => i.status === 'assigned').forEach(i => {
+    if (!visitMap.has(i.appt)) visitMap.set(i.appt, []);
+    visitMap.get(i.appt).push(i);
+  });
+  const visits = Array.from(visitMap.entries()).sort((a, b) => a[0] - b[0]).map(([date, list]) => ({date, list}));
+  return {items, visits};
+}
+// ==CORE-END==
+
+(function(){
+  const $ = id => document.getElementById(id);
+  const STORE_KEY = 'epi-clinic-dates-v1';
+
+  // ---------- init selects ----------
+  const dobD = $('dobD'), dobM = $('dobM'), dobY = $('dobY'), yearSel = $('year');
+  dobD.innerHTML = '<option value="">วัน</option>' + Array.from({length:31}, (_, i) => `<option value="${i+1}">${i+1}</option>`).join('');
+  dobM.innerHTML = '<option value="">เดือน</option>' + TH_MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+  let ys = '<option value="">ปี พ.ศ.</option>';
+  for (let y = 2566; y <= 2572; y++) ys += `<option value="${y}">${y}</option>`;
+  dobY.innerHTML = ys;
+  let yo = '';
+  for (let y = 2569; y <= 2573; y++) yo += `<option value="${y}" ${y === 2570 ? 'selected' : ''}>${y}</option>`;
+  yearSel.innerHTML = yo;
+
+  // ---------- storage ----------
+  function save(){ try { localStorage.setItem(STORE_KEY, $('clinic').value); } catch(e){} }
+  function load(){ try { const v = localStorage.getItem(STORE_KEY); if (v) $('clinic').value = v; } catch(e){} }
+  load();
+
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function refreshClinicInfo(){
+    const r = parseDates($('clinic').value);
+    let txt = 'ทั้งหมด ' + r.dates.length + ' วัน';
+    if (r.invalid.length) txt += ' | รูปแบบไม่ถูกต้อง ' + r.invalid.length + ' บรรทัด: ' + r.invalid.slice(0, 3).join(', ');
+    $('clinicInfo').textContent = txt;
+    return r;
+  }
+  $('clinic').addEventListener('input', () => { refreshClinicInfo(); save(); });
+
+  $('genBtn').addEventListener('click', () => {
+    const year = (+yearSel.value) - 543;
+    const gen = genDates(+$('genWd').value, $('genNth').value, year);
+    const cur = parseDates($('clinic').value).dates;
+    const all = Array.from(new Set(cur.concat(gen))).sort((a, b) => a - b);
+    $('clinic').value = all.map(fmtPad).join('\n');
+    refreshClinicInfo(); save();
+    toast('เพิ่มวันที่แล้ว ' + gen.length + ' วัน');
+  });
+  $('clearBtn').addEventListener('click', () => {
+    $('clinic').value = ''; refreshClinicInfo(); save();
+  });
+  refreshClinicInfo();
+
+  // ---------- render ----------
+  function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  let lastText = '';
+
+  function delayTag(it){
+    if (it.delay === 0) return '<span class="tag ok">ตรงวันครบกำหนด</span>';
+    if (it.delay < 0) return `<span class="tag early">ก่อนกำหนด ${-it.delay} วัน</span>`;
+    if (it.delay > 28) return `<span class="tag late">ล่าช้า ${it.delay} วัน</span>`;
+    return `<span class="tag ok">หลังครบกำหนด ${it.delay} วัน</span>`;
+  }
+
+  function calc(){
+    const res = $('result');
+    const d = +dobD.value, m = dobM.value, y = +dobY.value;
+    if (!d || m === '' || !y){
+      res.className = ''; res.innerHTML = '<div class="alert warn">กรุณาเลือกวัน เดือน ปีเกิดของเด็กให้ครบ</div>';
+      return;
+    }
+    const dob = utc(y - 543, +m, d);
+    if (parts(dob).d !== d){
+      res.className = ''; res.innerHTML = '<div class="alert bad">วันที่เกิดไม่ถูกต้อง (วันที่ไม่มีในเดือนนั้น)</div>';
+      return;
+    }
+    const parsed = refreshClinicInfo();
+    const year = (+yearSel.value) - 543;
+    const plan = buildPlan({
+      dob, clinics: parsed.dates, year,
+      hbsag: $('hbsag').checked, rota3: $('rota3').checked, grace: +$('grace').value
+    });
+
+    const by = s => plan.items.filter(i => i.status === s);
+    const noClinic = by('noClinic'), overMax = by('overMax'), past = by('past'), future = by('future'), birth = by('birth');
+    let html = '';
+
+    if (!parsed.dates.length) html += '<div class="alert warn">ยังไม่ได้กรอกวันที่เปิดคลินิก – ระบบแสดงเฉพาะวันครบกำหนดตามอายุ</div>';
+    if (parsed.invalid.length) html += `<div class="alert warn">มีวันที่รูปแบบไม่ถูกต้อง ${parsed.invalid.length} บรรทัด (ไม่ถูกนำมาคำนวณ)</div>`;
+    if (overMax.length){
+      html += '<div class="alert bad"><b>เกินอายุสูงสุดที่ให้ได้ตามเกณฑ์:</b><br>' +
+        overMax.map(i => `• ${esc(i.dose.label)} – ครบกำหนด ${fmtLong(i.due)} แต่วันคลินิกที่ใกล้ที่สุดคือ ${fmtLong(i.wouldBe)} ซึ่งเกินอายุสูงสุด (${esc(i.dose.note || '')}) ควรปรึกษาแพทย์/สสจ.`).join('<br>') + '</div>';
+    }
+    if (noClinic.length){
+      html += '<div class="alert bad"><b>ยังไม่มีวันคลินิกรองรับ:</b><br>' +
+        noClinic.map(i => `• ${esc(i.dose.label)} – ครบกำหนด ${fmtLong(i.due)}`).join('<br>') + '</div>';
+    }
+
+    const lateVisits = plan.visits.filter(v => v.list.some(i => i.delay > 28)).length;
+    html += '<section class="card"><h2>ผลการคำนวณ</h2>';
+    html += `<div class="summary">
+      <div class="stat"><b>${fmtLong(dob)}</b><span>วันเกิด</span></div>
+      <div class="stat"><b>${plan.visits.length} ครั้ง</b><span>จำนวนนัดในปี ${yearSel.value}</span></div>
+      <div class="stat"><b>${plan.visits.reduce((s, v) => s + v.list.length, 0)} เข็ม</b><span>รวมวัคซีนที่นัดได้</span></div>
+    </div>`;
+    html += '<div class="actions"><button type="button" class="btn-primary" id="printBtn">🖨️ พิมพ์ / บันทึก PDF</button><button type="button" class="btn-ghost" id="copyBtn">📋 คัดลอกข้อความนัด</button></div>';
+
+    // text for copy
+    let txt = `นัดฉีดวัคซีน – เด็กเกิด ${fmtLong(dob)}\n`;
+
+    if (birth.length){
+      html += `<div class="alert info"><b>แรกเกิด (ให้ที่โรงพยาบาลที่คลอด ${fmtLong(dob)}):</b> ${birth.map(i => esc(i.dose.label)).join(', ')}</div>`;
+      txt += `\nแรกเกิด ${fmtLong(dob)} (ที่ รพ.): ${birth.map(i => i.dose.label).join(', ')}\n`;
+    }
+
+    if (plan.visits.length){
+      html += '<div class="visits">';
+      plan.visits.forEach(v => {
+        const late = v.list.some(i => i.delay > 28);
+        html += `<div class="visit ${late ? 'late' : ''}">
+          <div class="date">${fmtLong(v.date)}</div>
+          <div class="age">เด็กอายุ ${ageText(dob, v.date)}</div>
+          <div class="chips">${v.list.map(i => `<span class="chip" title="${esc(i.dose.full)}">${esc(i.dose.label)}</span>`).join('')}</div>
+        </div>`;
+        txt += `\n${fmtLong(v.date)} (อายุ ${ageText(dob, v.date)}): ${v.list.map(i => i.dose.label).join(', ')}`;
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="alert warn">ไม่มีเข็มที่นัดได้ในปีนี้ตามวันคลินิกที่กรอก</div>';
+    }
+    html += '</section>';
+
+    // detail table
+    html += '<section class="card"><h2>รายละเอียดรายเข็ม</h2><div class="tablewrap"><table><thead><tr><th>วัคซีน</th><th>เกณฑ์อายุ</th><th>ครบกำหนด</th><th>วันนัด</th><th>สถานะ</th></tr></thead><tbody>';
+    const rows = plan.items.filter(i => i.status !== 'past' && i.status !== 'future');
+    rows.forEach(i => {
+      let appt = '–', status = '';
+      if (i.status === 'birth'){ appt = fmtLong(i.appt); status = '<span class="tag gray">ที่ รพ.ที่คลอด</span>'; }
+      else if (i.status === 'assigned'){ appt = '<b>' + fmtLong(i.appt) + '</b>'; status = delayTag(i); }
+      else if (i.status === 'noClinic'){ status = '<span class="tag bad">ไม่มีวันคลินิก</span>'; }
+      else if (i.status === 'overMax'){ status = '<span class="tag bad">เกินอายุสูงสุด</span>'; }
+      html += `<tr><td><b>${esc(i.dose.label)}</b><br><small>${esc(i.dose.full)}</small></td><td>${esc(i.dose.ageLabel)}</td><td>${fmtLong(i.due)}</td><td>${appt}</td><td>${status}${i.dose.note ? '<br><small>' + esc(i.dose.note) + '</small>' : ''}</td></tr>`;
+    });
+    html += '</tbody></table></div>';
+
+    if (past.length){
+      html += `<details><summary>เข็มที่ครบกำหนดก่อนปี ${yearSel.value} (${past.length} เข็ม) – ตรวจสอบจากสมุดสีชมพู</summary><div class="tablewrap"><table><thead><tr><th>วัคซีน</th><th>เกณฑ์อายุ</th><th>ครบกำหนด</th></tr></thead><tbody>` +
+        past.map(i => `<tr><td>${esc(i.dose.label)}</td><td>${esc(i.dose.ageLabel)}</td><td>${fmtLong(i.due)}</td></tr>`).join('') + '</tbody></table></div></details>';
+    }
+    if (future.length){
+      html += `<details><summary>เข็มถัดไปหลังปี ${yearSel.value} (${future.length} เข็ม)</summary><div class="tablewrap"><table><thead><tr><th>วัคซีน</th><th>เกณฑ์อายุ</th><th>ครบกำหนด</th></tr></thead><tbody>` +
+        future.map(i => `<tr><td>${esc(i.dose.label)}</td><td>${esc(i.dose.ageLabel)}</td><td>${fmtLong(i.due)}</td></tr>`).join('') + '</tbody></table></div></details>';
+    }
+    html += '</section>';
+
+    res.className = '';
+    res.innerHTML = html;
+    lastText = txt;
+    const pb = $('printBtn'), cb = $('copyBtn');
+    if (pb) pb.addEventListener('click', () => window.print());
+    if (cb) cb.addEventListener('click', () => {
+      const done = () => toast('คัดลอกข้อความแล้ว');
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(lastText).then(done, () => fallbackCopy(done));
+      } else fallbackCopy(done);
+    });
+    res.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  function fallbackCopy(done){
+    const ta = document.createElement('textarea');
+    ta.value = lastText; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch(e){ toast('คัดลอกไม่สำเร็จ'); }
+    document.body.removeChild(ta);
+  }
+
+  $('calcBtn').addEventListener('click', calc);
+})();
+
+// ---- แถบชวนติดตั้งแอป ----
+(function(){
+  const bar = document.getElementById('installBar');
+  const btn = document.getElementById('installBtn');
+  const ios = document.getElementById('iosHelp');
+  const DISMISS_KEY = 'epi-install-dismissed';
+  let deferred = null;
+  function dismissed(){ try { return localStorage.getItem(DISMISS_KEY) === '1'; } catch(e){ return false; } }
+  function standalone(){ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
+  if (standalone() || dismissed() || !/^https?:$/.test(location.protocol)) return;
+
+  document.getElementById('installClose').addEventListener('click', () => {
+    bar.classList.remove('show');
+    try { localStorage.setItem(DISMISS_KEY, '1'); } catch(e){}
+  });
+
+  // Android / Chrome / Edge
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e;
+    bar.classList.add('show');
+  });
+  btn.addEventListener('click', () => {
+    if (deferred){
+      deferred.prompt();
+      deferred.userChoice.finally(() => { deferred = null; bar.classList.remove('show'); });
+    } else {
+      ios.style.display = 'block';
+    }
+  });
+  window.addEventListener('appinstalled', () => bar.classList.remove('show'));
+
+  // iPhone / iPad (Safari ไม่มี beforeinstallprompt)
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS){
+    btn.textContent = 'วิธีติดตั้ง';
+    bar.classList.add('show');
+  }
+})();
+
+// ติดตั้งแอป / ใช้งานออฟไลน์ (ทำงานเมื่อเปิดผ่าน https หรือ localhost เท่านั้น)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
