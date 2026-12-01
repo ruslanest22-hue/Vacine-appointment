@@ -82,11 +82,32 @@
   .hidden{display:none}
   @media print{
     body{background:#fff}
-    header .wrap p,.controls,.actions,#toast{display:none!important}
+    header .wrap p,.controls,.actions,#toast,.seg{display:none!important}
     .card{border:0;padding:0}
     header{background:#fff;color:#000;padding:0 0 8px}
     .visit{break-inside:avoid}
   }
+  /* ---- โหมดผิดนัด / เลื่อนนัด ---- */
+  .seg{display:flex;gap:4px;background:#e1ece8;border-radius:12px;padding:4px;margin-bottom:16px}
+  .seg button{flex:1;background:transparent;color:var(--ink);border-radius:9px;padding:10px 8px}
+  .seg button.on{background:var(--brand);color:#fff}
+  input[type=text]{font:inherit;border:1px solid #b9c9c4;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink)}
+  input[type=text]:focus{outline:2px solid var(--brand);outline-offset:1px}
+  input[type=text]:disabled{background:#f1f4f3;color:#9aa9a5}
+  .hist .grp{margin:12px 0 4px;font-weight:700;color:var(--brand-dark);font-size:.92rem}
+  .hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#fff}
+  .hrow.got{background:var(--brand-soft);border-color:#b7dfd0}
+  .hrow label{margin:0;font-weight:600;display:flex;gap:8px;align-items:center;flex:1 1 190px}
+  .hrow input[type=checkbox]{width:20px;height:20px}
+  .hrow input[type=text]{width:170px;max-width:100%}
+  .hrow small{color:var(--muted);flex-basis:100%}
+  .nextcard{background:var(--brand);color:#fff;border-radius:12px;padding:16px;margin-bottom:12px}
+  .nextcard .lbl{opacity:.85;font-size:.88rem}
+  .nextcard .big{font-size:1.45rem;font-weight:700;line-height:1.3}
+  .nextcard .age{opacity:.9;margin-bottom:8px}
+  .nextcard .chip{background:#fff;color:var(--brand-dark)}
+  .nextcard .mini{margin-top:8px;font-size:.88rem;opacity:.9}
+  .note{color:var(--muted);font-size:.85rem;display:block;margin-top:2px}
   /* ---- mobile / app feel ---- */
   html{-webkit-text-size-adjust:100%}
   body{padding-bottom:env(safe-area-inset-bottom)}
@@ -126,6 +147,10 @@
 </header>
 
 <main>
+  <div class="seg" id="modeSeg">
+    <button type="button" class="on" data-mode="normal">📅 นัดตามอายุ (ปกติ)</button>
+    <button type="button" data-mode="catch">🔁 ผิดนัด / เลื่อนนัด</button>
+  </div>
   <section class="card controls">
     <div class="grid">
       <div>
@@ -186,8 +211,44 @@
         <div class="hint">ลบบรรทัดวันหยุดนักขัตฤกษ์หรือวันงดบริการออก หรือพิมพ์เพิ่มวันพิเศษได้เอง (ระบบจะจำรายการไว้ในเครื่องนี้)</div>
       </div>
     </div>
-    <div class="row" style="margin-top:16px">
+    <div class="row" id="normalRow" style="margin-top:16px">
       <button type="button" class="btn-primary" id="calcBtn">คำนวณวันนัด</button>
+    </div>
+  </section>
+
+  <section class="card controls hidden" id="catchCard">
+    <h2>3) ผิดนัด / เลื่อนนัด – คำนวณนัดครั้งถัดไป</h2>
+    <div class="grid">
+      <div>
+        <label for="refDate">เริ่มนัดใหม่ตั้งแต่วันที่ (วว/ดด/ปปปป พ.ศ.)</label>
+        <div class="row">
+          <input type="text" id="refDate" inputmode="numeric" placeholder="เช่น 14/01/2570" style="flex:1 1 150px">
+          <button type="button" class="btn-ghost" id="refToday">วันนี้</button>
+        </div>
+        <div class="hint">ใส่วันนี้ถ้าเด็กมาผิดนัด หรือวันที่ผู้ปกครองขอเลื่อนไป ระบบจะหาวันคลินิกที่เร็วที่สุดตั้งแต่วันนี้เป็นต้นไป (นับวันนี้ด้วยถ้าเป็นวันคลินิก)</div>
+      </div>
+      <div>
+        <label for="maxInj">จำกัดจำนวนเข็มฉีดต่อนัด</label>
+        <select id="maxInj">
+          <option value="0">ไม่จำกัด (ฉีดพร้อมกันได้)</option>
+          <option value="2">ไม่เกิน 2 เข็ม</option>
+          <option value="3" selected>ไม่เกิน 3 เข็ม</option>
+          <option value="4">ไม่เกิน 4 เข็ม</option>
+        </select>
+        <div class="hint">OPV และ Rota (ชนิดหยอด) ไม่นับเป็นเข็มฉีด เข็มที่เกินจะเลื่อนไปวันคลินิกถัดไป</div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:18px">ประวัติวัคซีนที่เด็กเคยได้รับแล้ว</h2>
+    <div class="hint" style="margin:-6px 0 10px">ติ๊กเฉพาะเข็มที่ได้รับจริงตามสมุดสีชมพู และใส่วันที่ได้รับถ้าทราบ (ถ้าไม่ใส่ ระบบถือว่าได้รับตามวันครบกำหนด) ต้องเลือกวันเกิดด้านบนก่อน</div>
+    <div class="actions">
+      <button type="button" class="btn-ghost" id="markDue">ติ๊กทุกเข็มที่ครบกำหนดก่อนวันเริ่มนัดใหม่</button>
+      <button type="button" class="btn-ghost" id="clearHist">ล้างที่ติ๊ก</button>
+    </div>
+    <div class="hint" style="margin:-4px 0 8px">กดปุ่มแรกแล้วเอาเครื่องหมายออกเฉพาะเข็มที่เด็กพลาดไป จะเร็วกว่าติ๊กทีละเข็ม</div>
+    <div id="hist" class="hist"></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn-primary" id="catchBtn">คำนวณนัดครั้งถัดไป</button>
     </div>
   </section>
 
@@ -198,6 +259,7 @@
   <b>ข้อมูลอ้างอิงและข้อควรระวัง</b>
   <ul>
     <li>ตารางวัคซีนอ้างอิงแผนงานสร้างเสริมภูมิคุ้มกันโรคของกระทรวงสาธารณสุข (กรมควบคุมโรค) ฉบับล่าสุดที่เผยแพร่ (ปี 2569) รวมวัคซีน PCV 3 เข็มที่บรรจุเข้าสิทธิประโยชน์ตั้งแต่ปี 2569 (ตามแผนฉีดที่ 2, 4, 12 เดือน แต่ในเครื่องมือนี้ปรับเลื่อนเข็มที่ 1 และ 2 เป็น 3 และ 5 เดือน เพื่อแยกนัด) ทั้งนี้ ณ เวลาที่สร้างเครื่องมือนี้ ยังไม่พบตารางฉบับปี 2570 หากกรมควบคุมโรคประกาศฉบับใหม่ ให้แก้ตารางในส่วน <code>SCHEDULE</code> ในไฟล์นี้</li>
+    <li>โหมด "ผิดนัด / เลื่อนนัด" คำนวณจากอายุ วัคซีนที่บันทึกว่าได้รับแล้ว ช่วงห่างขั้นต่ำจากเข็มก่อนหน้า (ส่วนใหญ่ 28 วัน, PCV เข็มที่ 3 ห่าง 56 วัน) วัคซีนเชื้อเป็นฉีดห่างกันอย่างน้อย 28 วันถ้าไม่ฉีดวันเดียวกัน และเพดานอายุของโรต้า เป็นการวางแผนเบื้องต้น ผู้ให้บริการต้องพิจารณาตามแนวทางกรมควบคุมโรคและดุลยพินิจทางคลินิก</li>
     <li>เฉพาะวัคซีนในช่วงอายุแรกเกิด–4 ปี ไม่รวมวัคซีนที่ให้ที่โรงเรียน (เช่น HPV, dT) และวัคซีนทางเลือก/ไข้หวัดใหญ่</li>
     <li>เข็มที่ครบกำหนดก่อนปีที่เลือกจะไม่ถูกนัดใหม่ ให้ตรวจสอบจากสมุดบันทึกสุขภาพแม่และเด็ก (สมุดสีชมพู) และให้วัคซีนเก็บตกตามแนวทางของกรมควบคุมโรค</li>
     <li>เครื่องมือนี้ช่วยวางแผนเบื้องต้นเท่านั้น เจ้าหน้าที่ควรตรวจสอบประวัติการรับวัคซีน ข้อห้ามใช้ และช่วงห่างระหว่างเข็มก่อนให้บริการทุกครั้ง</li>
@@ -346,6 +408,83 @@ function buildPlan(opts){
   const visits = Array.from(visitMap.entries()).sort((a, b) => a[0] - b[0]).map(([date, list]) => ({date, list}));
   return {items, visits};
 }
+/*
+ * โหมดผิดนัด / เลื่อนนัด (catch-up)
+ * o: {dob, clinics[], ref, hbsag, rota3, received, maxInj, grace}
+ *   received = { KEY: {date, assumed} }  ref = วันที่เริ่มนัดใหม่
+ *   maxInj = จำกัดจำนวนเข็มฉีดต่อนัด (0 = ไม่จำกัด; OPV/Rota ชนิดหยอดไม่นับ)
+ * status: received | assigned | noClinic | beyond | overMax | dropped | blocked
+ */
+const ORAL_RE = /^(OPV|ROTA)/;
+const LIVE_RE = /^(MMR|JE)/;
+function isOral(k){ return ORAL_RE.test(k); }
+function isLive(k){ return LIVE_RE.test(k); }
+
+function buildCatchup(o){
+  const {dob, clinics, ref, hbsag, rota3, received, maxInj, grace} = o;
+  const doses = SCHEDULE.filter(d => !(d.cond === 'hbsag' && !hbsag) && !(d.cond === 'rota3' && !rota3));
+  const items = doses.map((d, i) => ({dose:d, order:i, due: d.birth ? dob : addMonths(dob, d.months)}));
+  items.sort((a, b) => a.due - b.due || a.order - b.order);
+  const done = {}, status = {};
+  const load = new Map();
+  const liveDates = [];
+  const lastClinic = clinics.length ? clinics[clinics.length - 1] : null;
+
+  items.forEach(it => {
+    const r = received[it.dose.key];
+    if (!r) return;
+    it.status = 'received'; it.recvDate = r.date; it.assumed = !!r.assumed;
+    done[it.dose.key] = r.date; status[it.dose.key] = 'received';
+    if (isLive(it.dose.key)) liveDates.push(r.date);
+    if (!isOral(it.dose.key)) load.set(r.date, (load.get(r.date) || 0) + 1);
+  });
+
+  items.forEach(it => {
+    if (it.status === 'received') return;
+    const d = it.dose, k = d.key;
+    it.maxDate = d.maxDays != null ? addDays(dob, d.maxDays) : null;
+    it.overdue = it.due < ref;
+    let earliest = ref; it.limit = 'ref';
+    const ageStart = it.due - (grace || 0) * DAY;
+    if (ageStart > earliest){ earliest = ageStart; it.limit = 'age'; }
+    if (d.prev){
+      const ps = status[d.prev];
+      if (ps === 'overMax' || ps === 'dropped'){ it.status = 'dropped'; status[k] = 'dropped'; return; }
+      if (done[d.prev] == null){ it.status = 'blocked'; status[k] = 'blocked'; return; }
+      const mi = d.minInt || 28;
+      const e2 = done[d.prev] + mi * DAY;
+      if (e2 > earliest){ earliest = e2; it.limit = 'interval'; it.prevDate = done[d.prev]; it.minInt = mi; }
+    }
+    it.earliest = earliest;
+    const inj = !isOral(k), live = isLive(k);
+    let cand = null;
+    for (const c of clinics){
+      if (c < earliest) continue;
+      if (live && liveDates.some(L => L !== c && Math.abs(c - L) < 28 * DAY)){ it.liveShift = true; continue; }
+      if (inj && maxInj && (load.get(c) || 0) >= maxInj){ it.bumped = true; continue; }
+      cand = c; break;
+    }
+    if (cand == null){
+      it.status = ((lastClinic != null && earliest <= lastClinic) || it.overdue) ? 'noClinic' : 'beyond';
+      status[k] = it.status; return;
+    }
+    if (it.maxDate != null && cand > it.maxDate){
+      it.status = 'overMax'; it.wouldBe = cand; status[k] = 'overMax'; return;
+    }
+    it.status = 'assigned'; it.appt = cand; it.delay = Math.round((cand - it.due) / DAY);
+    done[k] = cand; status[k] = 'assigned';
+    if (inj) load.set(cand, (load.get(cand) || 0) + 1);
+    if (live) liveDates.push(cand);
+  });
+
+  const vm = new Map();
+  items.filter(i => i.status === 'assigned').forEach(i => {
+    if (!vm.has(i.appt)) vm.set(i.appt, []);
+    vm.get(i.appt).push(i);
+  });
+  const visits = Array.from(vm.entries()).sort((a, b) => a[0] - b[0]).map(([date, list]) => ({date, list}));
+  return {items, visits};
+}
 // ==CORE-END==
 
 (function(){
@@ -357,7 +496,7 @@ function buildPlan(opts){
   dobD.innerHTML = '<option value="">วัน</option>' + Array.from({length:31}, (_, i) => `<option value="${i+1}">${i+1}</option>`).join('');
   dobM.innerHTML = '<option value="">เดือน</option>' + TH_MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
   let ys = '<option value="">ปี พ.ศ.</option>';
-  for (let y = 2566; y <= 2572; y++) ys += `<option value="${y}">${y}</option>`;
+  for (let y = 2563; y <= 2572; y++) ys += `<option value="${y}">${y}</option>`;
   dobY.innerHTML = ys;
   let yo = '';
   for (let y = 2569; y <= 2573; y++) yo += `<option value="${y}" ${y === 2570 ? 'selected' : ''}>${y}</option>`;
@@ -518,6 +657,218 @@ function buildPlan(opts){
     try { document.execCommand('copy'); done(); } catch(e){ toast('คัดลอกไม่สำเร็จ'); }
     document.body.removeChild(ta);
   }
+
+  // ================= โหมดผิดนัด / เลื่อนนัด =================
+  const todayT = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); };
+  function parseOne(s){ const r = parseDates(s); return (r.dates.length === 1 && !r.invalid.length) ? r.dates[0] : null; }
+  function readDob(){
+    const d = +dobD.value, m = dobM.value, y = +dobY.value;
+    if (!d || m === '' || !y) return null;
+    const t = utc(y - 543, +m, d);
+    return parts(t).d === d ? t : null;
+  }
+  function activeDoses(){
+    return SCHEDULE.filter(d => !(d.cond === 'hbsag' && !$('hbsag').checked) && !(d.cond === 'rota3' && !$('rota3').checked));
+  }
+  function dueOf(d, dob){ return d.birth ? dob : addMonths(dob, d.months); }
+
+  const histState = {};
+  function snapshotHist(){
+    document.querySelectorAll('#hist .hrow').forEach(r => {
+      histState[r.dataset.key] = {on: r.querySelector('input[type=checkbox]').checked, text: r.querySelector('input[type=text]').value};
+    });
+  }
+  function renderHistory(){
+    snapshotHist();
+    const dob = readDob();
+    let html = '', lastAge = '';
+    activeDoses().forEach(d => {
+      if (d.ageLabel !== lastAge){ html += '<div class="grp">' + esc(d.ageLabel) + '</div>'; lastAge = d.ageLabel; }
+      const st = histState[d.key] || {on:false, text:''};
+      html += `<div class="hrow ${st.on ? 'got' : ''}" data-key="${d.key}">
+        <label><input type="checkbox" ${st.on ? 'checked' : ''}> ${esc(d.label)}</label>
+        <input type="text" inputmode="numeric" placeholder="วันที่ได้รับ วว/ดด/ปปปป" value="${esc(st.text)}" ${st.on ? '' : 'disabled'} aria-label="วันที่ได้รับ ${esc(d.label)}">
+        ${dob != null ? '<small>ครบกำหนด ' + fmtLong(dueOf(d, dob)) + '</small>' : ''}
+      </div>`;
+    });
+    $('hist').innerHTML = html;
+  }
+  function setRow(row, on){
+    row.classList.toggle('got', on);
+    row.querySelector('input[type=checkbox]').checked = on;
+    const t = row.querySelector('input[type=text]');
+    t.disabled = !on;
+    if (!on) t.value = '';
+  }
+  $('hist').addEventListener('change', e => {
+    if (e.target.type === 'checkbox') setRow(e.target.closest('.hrow'), e.target.checked);
+  });
+  $('markDue').addEventListener('click', () => {
+    const dob = readDob(), ref = parseOne($('refDate').value);
+    if (dob == null || ref == null){ toast('เลือกวันเกิดและกรอกวันเริ่มนัดใหม่ก่อน'); return; }
+    activeDoses().forEach(d => {
+      if (dueOf(d, dob) < ref){
+        const row = document.querySelector('#hist .hrow[data-key="' + d.key + '"]');
+        if (row) setRow(row, true);
+      }
+    });
+    toast('ติ๊กให้แล้ว เอาเครื่องหมายออกเฉพาะเข็มที่พลาด');
+  });
+  $('clearHist').addEventListener('click', () => {
+    document.querySelectorAll('#hist .hrow').forEach(r => setRow(r, false));
+    for (const k in histState) delete histState[k];
+  });
+  $('refToday').addEventListener('click', () => { $('refDate').value = fmtPad(todayT()); });
+  $('refDate').value = fmtPad(todayT());
+  [dobD, dobM, dobY, $('hbsag'), $('rota3')].forEach(el => el.addEventListener('change', () => { if (mode === 'catch') renderHistory(); }));
+
+  let mode = 'normal';
+  function setMode(m){
+    mode = m;
+    document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    $('catchCard').classList.toggle('hidden', m !== 'catch');
+    $('normalRow').classList.toggle('hidden', m !== 'normal');
+    $('result').className = 'hidden'; $('result').innerHTML = '';
+    if (m === 'catch') renderHistory();
+  }
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  function calcCatch(){
+    const res = $('result');
+    const warnOnly = msg => { res.className = ''; res.innerHTML = '<div class="alert warn">' + msg + '</div>'; };
+    const dob = readDob();
+    if (dob == null) return warnOnly('กรุณาเลือกวัน เดือน ปีเกิดของเด็กให้ถูกต้อง');
+    const ref = parseOne($('refDate').value);
+    if (ref == null) return warnOnly('กรุณากรอกวันที่เริ่มนัดใหม่ในรูปแบบ วว/ดด/ปปปป (พ.ศ.)');
+    if (ref < dob) return warnOnly('วันที่เริ่มนัดใหม่ต้องไม่ก่อนวันเกิดของเด็ก');
+    const parsed = refreshClinicInfo();
+    const warns = [];
+    const received = {};
+    document.querySelectorAll('#hist .hrow').forEach(row => {
+      if (!row.querySelector('input[type=checkbox]').checked) return;
+      const key = row.dataset.key;
+      const dose = SCHEDULE.find(x => x.key === key);
+      const txt = row.querySelector('input[type=text]').value.trim();
+      let date = null;
+      if (txt){
+        date = parseOne(txt);
+        if (date == null) warns.push(dose.label + ': วันที่ "' + txt + '" รูปแบบไม่ถูกต้อง ระบบใช้วันครบกำหนดแทน');
+        else if (date < dob){ warns.push(dose.label + ': วันที่ได้รับอยู่ก่อนวันเกิด ระบบใช้วันครบกำหนดแทน'); date = null; }
+        else if (date > ref) warns.push(dose.label + ': วันที่ได้รับอยู่หลังวันเริ่มนัดใหม่ ตรวจสอบอีกครั้ง');
+      }
+      received[key] = date != null ? {date, assumed:false} : {date: Math.min(dueOf(dose, dob), ref), assumed:true};
+    });
+    SCHEDULE.forEach(d => {
+      const a = received[d.key], b = d.prev && received[d.prev];
+      if (a && b && !a.assumed && !b.assumed && a.date - b.date < (d.minInt || 28) * DAY)
+        warns.push(d.label + ': ห่างจากเข็มก่อนหน้าน้อยกว่า ' + (d.minInt || 28) + ' วัน ควรตรวจสอบประวัติ');
+    });
+
+    const plan = buildCatchup({
+      dob, clinics: parsed.dates, ref, hbsag: $('hbsag').checked, rota3: $('rota3').checked,
+      received, maxInj: +$('maxInj').value, grace: +$('grace').value
+    });
+    const its = plan.items;
+    const got = its.filter(i => i.status === 'received');
+    const pending = its.filter(i => i.status !== 'received');
+    const overdueN = pending.filter(i => i.status !== 'dropped' && i.due < ref).length;
+    const L = i => esc(i.dose.label);
+    let html = '', txt = '';
+
+    if (!parsed.dates.length) html += '<div class="alert warn">ยังไม่ได้กรอกวันที่เปิดคลินิก – ไม่สามารถนัดวันได้</div>';
+    if (parsed.invalid.length) html += `<div class="alert warn">มีวันคลินิกรูปแบบไม่ถูกต้อง ${parsed.invalid.length} บรรทัด (ไม่ถูกนำมาคำนวณ)</div>`;
+    warns.forEach(w => { html += '<div class="alert warn">' + esc(w) + '</div>'; });
+    const over = pending.filter(i => i.status === 'overMax'), dropped = pending.filter(i => i.status === 'dropped'), noC = pending.filter(i => i.status === 'noClinic');
+    if (over.length) html += '<div class="alert bad"><b>เกินอายุสูงสุดที่ให้ได้ ไม่ควรให้:</b><br>' + over.map(i => '• ' + L(i) + ' (' + esc(i.dose.note || '') + ') ควรปรึกษาแพทย์/สสจ.').join('<br>') + '</div>';
+    if (dropped.length) html += '<div class="alert info"><b>ไม่ต้องให้ต่อ:</b> ' + dropped.map(L).join(', ') + ' เพราะเข็มก่อนหน้าเกินอายุสูงสุดที่ให้ได้</div>';
+    if (noC.length) html += '<div class="alert bad"><b>ยังไม่มีวันคลินิกรองรับ:</b><br>' + noC.map(i => '• ' + L(i) + ' – ครบกำหนด ' + fmtLong(i.due)).join('<br>') + '<br>กรุณาเพิ่มวันคลินิกให้ครอบคลุมช่วงเวลาที่ต้องนัด</div>';
+
+    let lastTxt = 'ยังไม่ได้บันทึกเข็มที่ได้รับ';
+    if (got.length){
+      const lastD = Math.max.apply(null, got.map(i => i.recvDate));
+      const names = got.filter(i => i.recvDate === lastD);
+      lastTxt = names.map(i => i.dose.label).join(', ') + ' (' + fmtLong(lastD) + (names.some(i => i.assumed) ? ' – ไม่ทราบวันจริง' : '') + ')';
+    }
+
+    html += '<section class="card"><h2>ผลการคำนวณ – ผิดนัด / เลื่อนนัด</h2>';
+    html += `<div class="summary">
+      <div class="stat"><b>${ageText(dob, ref)}</b><span>อายุเด็ก ณ ${fmtLong(ref)}</span></div>
+      <div class="stat"><b>${overdueN} เข็ม</b><span>ค้างรับ (เลยกำหนดแล้ว)</span></div>
+      <div class="stat" style="flex:1 1 220px"><b style="font-size:1rem">${esc(lastTxt)}</b><span>ได้รับครั้งล่าสุด</span></div>
+    </div>`;
+    html += '<div class="actions"><button type="button" class="btn-primary" id="printBtn">🖨️ พิมพ์ / บันทึก PDF</button><button type="button" class="btn-ghost" id="copyBtn">📋 คัดลอกข้อความนัด</button></div>';
+
+    txt += 'นัดฉีดวัคซีนครั้งถัดไป – เด็กเกิด ' + fmtLong(dob) + '\nเริ่มนัดใหม่ตั้งแต่ ' + fmtLong(ref) + ' (อายุ ' + ageText(dob, ref) + ')\nได้รับครั้งล่าสุด: ' + lastTxt + '\n';
+
+    const v0 = plan.visits[0];
+    const chipsOf = list => list.map(i => `<span class="chip" title="${esc(i.dose.full)}">${esc(i.dose.label)}</span>`).join('');
+    const countsOf = list => {
+      const o = list.filter(i => isOral(i.dose.key)).length, n = list.length - o;
+      return n + ' เข็มฉีด' + (o ? ' + ชนิดหยอด ' + o + ' ชนิด' : '');
+    };
+    if (v0){
+      html += `<div class="nextcard"><div class="lbl">นัดครั้งถัดไป</div>
+        <div class="big">${fmtLong(v0.date)}</div>
+        <div class="age">เด็กอายุ ${ageText(dob, v0.date)}</div>
+        <div class="chips">${chipsOf(v0.list)}</div>
+        <div class="mini">${countsOf(v0.list)}</div></div>`;
+      txt += '\nนัดครั้งถัดไป ' + fmtLong(v0.date) + ' (อายุ ' + ageText(dob, v0.date) + '): ' + v0.list.map(i => i.dose.label).join(', ');
+      if (plan.visits.length > 1){
+        html += '<h2 style="margin-top:16px">นัดครั้งต่อๆ ไป</h2><div class="visits">';
+        plan.visits.slice(1).forEach(v => {
+          html += `<div class="visit"><div class="date">${fmtLong(v.date)}</div><div class="age">เด็กอายุ ${ageText(dob, v.date)} • ${countsOf(v.list)}</div><div class="chips">${chipsOf(v.list)}</div></div>`;
+          txt += '\n' + fmtLong(v.date) + ' (อายุ ' + ageText(dob, v.date) + '): ' + v.list.map(i => i.dose.label).join(', ');
+        });
+        html += '</div>';
+      }
+    } else {
+      html += '<div class="alert warn">ไม่มีเข็มที่นัดได้ตามวันคลินิกที่กรอก</div>';
+    }
+    html += '</section>';
+
+    function info(i){
+      let appt = '–', tag = '', notes = [];
+      if (i.status === 'assigned'){
+        appt = '<b>' + fmtLong(i.appt) + '</b>';
+        if (i.overdue) tag = '<span class="tag late">ค้างรับ – เลยกำหนด ' + i.delay + ' วัน ณ วันนัด</span>';
+        else if (i.delay > 0) tag = '<span class="tag ok">หลังครบกำหนด ' + i.delay + ' วัน</span>';
+        else tag = '<span class="tag ok">ตามกำหนด</span>';
+        if (i.limit === 'interval') notes.push('ต้องห่างจากเข็มก่อนหน้า (' + fmt(i.prevDate) + ') อย่างน้อย ' + i.minInt + ' วัน');
+        if (i.bumped) notes.push('เลื่อนมาจากวันคลินิกที่ใกล้กว่า เพราะจำกัดจำนวนเข็มฉีดต่อนัด');
+        if (i.liveShift) notes.push('วัคซีนเชื้อเป็นถ้าไม่ฉีดวันเดียวกันต้องห่างกันอย่างน้อย 28 วัน');
+      } else if (i.status === 'noClinic') tag = '<span class="tag bad">ไม่มีวันคลินิกรองรับ</span>';
+      else if (i.status === 'overMax') tag = '<span class="tag bad">เกินอายุสูงสุด</span>';
+      else if (i.status === 'dropped') tag = '<span class="tag gray">ไม่ต้องให้</span>';
+      else if (i.status === 'blocked') tag = '<span class="tag gray">รอเข็มก่อนหน้า</span>';
+      else if (i.status === 'beyond') tag = '<span class="tag gray">รอตารางคลินิกถัดไป</span>';
+      if (i.dose.note) notes.push(i.dose.note);
+      return {appt, tag, notes};
+    }
+    html += '<section class="card"><h2>รายละเอียดรายเข็มที่ยังไม่ได้รับ</h2><div class="tablewrap"><table><thead><tr><th>วัคซีน</th><th>ครบกำหนด</th><th>วันนัด</th><th>สถานะ / หมายเหตุ</th></tr></thead><tbody>';
+    pending.forEach(i => {
+      const x = info(i);
+      html += `<tr><td><b>${L(i)}</b><br><small>${esc(i.dose.full)}</small></td><td>${fmtLong(i.due)}</td><td>${x.appt}</td><td>${x.tag}${x.notes.map(n => '<span class="note">' + esc(n) + '</span>').join('')}</td></tr>`;
+    });
+    html += '</tbody></table></div>';
+    if (got.length){
+      html += `<details><summary>เข็มที่ได้รับแล้ว (${got.length} เข็ม)</summary><div class="tablewrap"><table><thead><tr><th>วัคซีน</th><th>วันที่ได้รับ</th></tr></thead><tbody>` +
+        got.map(i => `<tr><td>${L(i)}</td><td>${fmtLong(i.recvDate)}${i.assumed ? ' <span class="tag gray">ไม่ทราบวันจริง ใช้วันครบกำหนด</span>' : ''}</td></tr>`).join('') + '</tbody></table></div></details>';
+    }
+    html += '</section>';
+
+    res.className = '';
+    res.innerHTML = html;
+    lastText = txt;
+    const pb = $('printBtn'), cb = $('copyBtn');
+    if (pb) pb.addEventListener('click', () => window.print());
+    if (cb) cb.addEventListener('click', () => {
+      const done = () => toast('คัดลอกข้อความแล้ว');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastText).then(done, () => fallbackCopy(done));
+      else fallbackCopy(done);
+    });
+    res.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  $('catchBtn').addEventListener('click', calcCatch);
 
   $('calcBtn').addEventListener('click', calc);
 })();

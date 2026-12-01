@@ -1,6 +1,6 @@
 // Service worker: เก็บไฟล์ไว้ในเครื่องเพื่อใช้งานออฟไลน์
 // เมื่อแก้ไขหน้าเว็บหรือตารางวัคซีน ให้เปลี่ยนเลข VERSION เพื่อให้เครื่องผู้ใช้ดึงไฟล์ใหม่
-const VERSION = 'epi-vaccine-v2';
+const VERSION = 'epi-vaccine-v3';
 const FILES = [
   './',
   './index.html',
